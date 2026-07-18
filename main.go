@@ -29,5 +29,5 @@ func main() {
 	api.POST("/skills/enable", ctrl.EnableSkill)
 	api.POST("/skills/disable", ctrl.DisableSkill)
 
-	r.Run(":6872")
+	r.Run(":8080")
 }

@@ -134,7 +134,7 @@ file_dir: "./docs"
 go run main.go
 ```
 
-服务运行在 `http://localhost:6872`。
+服务运行在 `http://localhost:8080`。
 
 ### 启动前端
 
