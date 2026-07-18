@@ -1,60 +1,52 @@
 package sse
 
 import (
-	"context"
 	"fmt"
+	"sync"
 	"time"
 
-	"github.com/gogf/gf/v2/container/gmap"
-	"github.com/gogf/gf/v2/net/ghttp"
-	"github.com/gogf/gf/v2/util/guid"
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
-// Client 表示SSE客户端连接
 type Client struct {
-	Id          string
-	Request     *ghttp.Request
-	messageChan chan string
+	Id      string
+	Context *gin.Context
 }
 
-// Service SSE服务
 type Service struct {
-	clients *gmap.StrAnyMap
+	clients sync.Map
 }
 
-// New 创建SSE服务实例
 func New() *Service {
-	return &Service{
-		clients: gmap.NewStrAnyMap(true),
-	}
+	return &Service{}
 }
 
-// Create 创建SSE连接
-func (s *Service) Create(ctx context.Context, r *ghttp.Request) (*Client, error) {
-	r.Response.Header().Set("Content-Type", "text/event-stream")
-	r.Response.Header().Set("Cache-Control", "no-cache")
-	r.Response.Header().Set("Connection", "keep-alive")
-	r.Response.Header().Set("Access-Control-Allow-Origin", "*")
-	clientId := r.Get("client_id", guid.S()).String()
+func (s *Service) Create(c *gin.Context) (*Client, error) {
+	c.Header("Content-Type", "text/event-stream")
+	c.Header("Cache-Control", "no-cache")
+	c.Header("Connection", "keep-alive")
+	c.Header("Access-Control-Allow-Origin", "*")
+
+	clientId := c.DefaultQuery("client_id", uuid.New().String())
 	client := &Client{
-		Id:          clientId,
-		Request:     r,
-		messageChan: make(chan string, 100),
+		Id:      clientId,
+		Context: c,
 	}
-	r.Response.Writefln("id: %s", clientId)
-	r.Response.Writefln("event: connected")
-	r.Response.Writefln("data: {\"status\": \"connected\", \"client_id\": \"%s\"}\n", clientId)
-	r.Response.Flush()
+
+	fmt.Fprintf(c.Writer, "id: %s\n", clientId)
+	fmt.Fprintf(c.Writer, "event: connected\n")
+	fmt.Fprintf(c.Writer, "data: {\"status\": \"connected\", \"client_id\": \"%s\"}\n\n", clientId)
+	c.Writer.Flush()
 	return client, nil
 }
 
-// SendToClient 向指定客户端发送消息
 func (c *Client) SendToClient(eventType, data string) bool {
 	msg := fmt.Sprintf(
 		"id: %d\nevent: %s\ndata: %s\n\n",
 		time.Now().UnixNano(), eventType, data,
 	)
-	c.Request.Response.Writefln(msg)
-	c.Request.Response.Flush()
+	fmt.Fprint(c.Context.Writer, msg)
+	c.Context.Writer.Flush()
 	return true
 }

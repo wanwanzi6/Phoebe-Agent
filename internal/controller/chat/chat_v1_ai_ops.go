@@ -1,13 +1,16 @@
 package chat
 
 import (
+	"errors"
+	"net/http"
+
 	"Phoebe-Agent/api/chat/v1"
 	"Phoebe-Agent/internal/ai/agent/plan_execute_replan"
-	"context"
-	"errors"
+
+	"github.com/gin-gonic/gin"
 )
 
-func (c *ControllerV1) AIOps(ctx context.Context, req *v1.AIOpsReq) (res *v1.AIOpsRes, err error) {
+func (c *ControllerV1) AIOps(ctx *gin.Context) {
 	query := `
 "1. You are an intelligent service alert analysis assistant. First call query_prometheus_alerts to get all active alerts."
 "2. For each alert, call query_internal_docs to get the corresponding handling plan."
@@ -18,14 +21,12 @@ func (c *ControllerV1) AIOps(ctx context.Context, req *v1.AIOpsReq) (res *v1.AIO
 `
 	resp, detail, err := plan_execute_replan.BuildPlanAgent(ctx, query)
 	if err != nil {
-		return nil, err
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
 	}
 	if resp == "" {
-		return nil, errors.New("内部错误")
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": errors.New("internal error").Error()})
+		return
 	}
-	res = &v1.AIOpsRes{
-		Result: resp,
-		Detail: detail,
-	}
-	return res, nil
+	ctx.JSON(http.StatusOK, &v1.AIOpsRes{Result: resp, Detail: detail})
 }

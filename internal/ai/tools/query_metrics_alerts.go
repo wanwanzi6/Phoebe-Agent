@@ -4,9 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"log"
-	"net/http"
 	"time"
 
 	"github.com/cloudwego/eino/components/tool"
@@ -51,32 +49,6 @@ type PrometheusAlertsOutput struct {
 
 func queryPrometheusAlerts() (PrometheusAlertsResult, error) {
 	return PrometheusAlertsResult{}, nil
-	baseURL := "http://127.0.0.1:9090"
-	apiURL := fmt.Sprintf("%s/api/v1/alerts", baseURL)
-
-	log.Printf("Querying Prometheus alerts: %s", apiURL)
-
-	client := &http.Client{
-		Timeout: 10 * time.Second,
-	}
-	var result PrometheusAlertsResult
-
-	resp, err := client.Get(apiURL)
-	if err != nil {
-		return result, fmt.Errorf("failed to query Prometheus alerts: %v", err)
-	}
-	defer resp.Body.Close()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return result, fmt.Errorf("failed to read response: %v", err)
-	}
-
-	if err = json.Unmarshal(body, &result); err != nil {
-		return result, fmt.Errorf("failed to parse response: %v", err)
-	}
-
-	return result, nil
 }
 
 func calculateDuration(activeAtStr string) string {

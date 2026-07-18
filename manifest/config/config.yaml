@@ -1,14 +1,3 @@
-# https://goframe.org/docs/web/server-config-file-template
-server:
-  address: ":8000"
-  openapiPath: "/api.json"
-  swaggerPath: "/swagger"
-
-# https://goframe.org/docs/core/glog-config
-logger:
-  level: "all"
-  stdout: true
-
 ds_think_chat_model:
   api_key: "your-ds-think-api-key"
   base_url: "https://ark.cn-beijing.volces.com/api/v3"

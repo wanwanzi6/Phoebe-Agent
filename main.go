@@ -2,27 +2,26 @@ package main
 
 import (
 	"Phoebe-Agent/internal/controller/chat"
-	"Phoebe-Agent/utility/common"
+	"Phoebe-Agent/utility/config"
 	"Phoebe-Agent/utility/middleware"
 
-	"github.com/gogf/gf/v2/frame/g"
-	"github.com/gogf/gf/v2/net/ghttp"
-	"github.com/gogf/gf/v2/os/gctx"
+	"github.com/gin-gonic/gin"
 )
 
 func main() {
-	ctx := gctx.New()
-	fileDir, err := g.Cfg().Get(ctx, "file_dir")
-	if err != nil {
+	if err := config.Init("manifest/config/config.yaml"); err != nil {
 		panic(err)
 	}
-	common.FileDir = fileDir.String()
-	s := g.Server()
-	s.Group("/api", func(group *ghttp.RouterGroup) {
-		group.Middleware(middleware.CORSMiddleware)
-		group.Middleware(middleware.ResponseMiddleware)
-		group.Bind(chat.NewV1())
-	})
-	s.SetPort(6872)
-	s.Run()
+
+	r := gin.Default()
+	r.Use(middleware.CORSMiddleware)
+
+	api := r.Group("/api")
+	ctrl := chat.NewV1()
+	api.POST("/chat", ctrl.Chat)
+	api.POST("/chat_stream", ctrl.ChatStream)
+	api.POST("/upload", ctrl.FileUpload)
+	api.POST("/ai_ops", ctrl.AIOps)
+
+	r.Run(":6872")
 }

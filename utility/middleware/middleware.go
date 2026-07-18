@@ -1,33 +1,38 @@
 package middleware
 
-import "github.com/gogf/gf/v2/net/ghttp"
+import (
+	"net/http"
 
-// CORSMiddleware 处理CORS跨域请求
-func CORSMiddleware(r *ghttp.Request) {
-	r.Response.CORSDefault()
-	r.Middleware.Next()
-}
+	"github.com/gin-gonic/gin"
+)
 
-func ResponseMiddleware(r *ghttp.Request) {
-	r.Middleware.Next()
-
-	var (
-		msg string
-		res = r.GetHandlerResponse()
-		err = r.GetError()
-	)
-	if err != nil {
-		msg = err.Error()
-	} else {
-		msg = "OK"
+func CORSMiddleware(c *gin.Context) {
+	c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
+	c.Writer.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+	c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+	if c.Request.Method == "OPTIONS" {
+		c.AbortWithStatus(http.StatusNoContent)
+		return
 	}
-	r.Response.WriteJson(Response{
-		Message: msg,
-		Data:    res,
-	})
+	c.Next()
 }
 
 type Response struct {
-	Message string      `json:"message" dc:"消息提示"`
-	Data    interface{} `json:"data"    dc:"执行结果"`
+	Message string      `json:"message"`
+	Data    interface{} `json:"data"`
+}
+
+func ResponseMiddleware(c *gin.Context) {
+	c.Next()
+
+	if !c.IsAborted() {
+		resp := Response{
+			Message: "OK",
+			Data:    c.Keys["response"],
+		}
+		if err, exists := c.Get("error"); exists {
+			resp.Message = err.(error).Error()
+		}
+		c.JSON(http.StatusOK, resp)
+	}
 }
