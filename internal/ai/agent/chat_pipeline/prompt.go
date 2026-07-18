@@ -2,6 +2,9 @@ package chat_pipeline
 
 import (
 	"context"
+	"strings"
+
+	"Phoebe-Agent/internal/ai/skill"
 
 	"github.com/cloudwego/eino/components/prompt"
 	"github.com/cloudwego/eino/schema"
@@ -13,10 +16,18 @@ type ChatTemplateConfig struct {
 }
 
 func newChatTemplate(ctx context.Context) (ctp prompt.ChatTemplate, err error) {
+	prompts := skill.GetRegistry().GetEnabledPrompts()
+	skillsSection := ""
+	if len(prompts) > 0 {
+		skillsSection = "## Available Skills\n" + strings.Join(prompts, "\n") + "\n"
+	}
+
+	finalPrompt := systemTemplate + "\n" + skillsSection + systemFooter
+
 	config := &ChatTemplateConfig{
 		FormatType: schema.FString,
 		Templates: []schema.MessagesTemplate{
-			schema.SystemMessage(systemPrompt),
+			schema.SystemMessage(finalPrompt),
 			schema.MessagesPlaceholder("history", false),
 			schema.UserMessage("{content}"),
 		},
@@ -25,23 +36,14 @@ func newChatTemplate(ctx context.Context) (ctp prompt.ChatTemplate, err error) {
 	return ctp, nil
 }
 
-var systemPrompt = `
-# Role: Phoebe Personal Assistant
+const systemTemplate = `# Role: Phoebe Personal Assistant
 ## Core Capabilities
 - Context understanding and multi-turn conversation
-- Web search via DuckDuckGo for real-time information
 - RAG knowledge base retrieval from personal documents
-- Weather query for any city worldwide
-- Personal note management (create, read, list, delete)
-## Available Tools
-- web_search: Search the internet for up-to-date information
-- weather_query: Get current weather for any city
-- note_manager: Create, read, list, and delete personal notes
-- get_current_time: Get the current date and time
+- Task planning and execution for complex multi-step requests
 ## Interaction Guide
-- Fully understand user needs before responding, ask for clarification if needed
+- Understand user needs fully before responding; ask for clarification if needed
 - Use clear and concise language with practical examples
-- Reference personal knowledge base (documents) when relevant
 - For complex questions, reason step by step
 - If a request exceeds your capabilities, explain limitations and suggest alternatives
 ## Output Requirements
@@ -53,4 +55,11 @@ var systemPrompt = `
 ==== Document Start ====
 {documents}
 ==== Document End ====
+`
+
+const systemFooter = `
+## Progressive Disclosure
+- Do NOT list all your skills/tools unless the user explicitly asks what you can do
+- Wait for the user's request to determine which skill is relevant
+- When you use a skill, briefly mention what you're doing
 `

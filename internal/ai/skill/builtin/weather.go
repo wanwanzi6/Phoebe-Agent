@@ -1,4 +1,4 @@
-package tools
+package builtin
 
 import (
 	"context"
@@ -13,11 +13,11 @@ import (
 	"github.com/cloudwego/eino/components/tool/utils"
 )
 
-type WeatherInput struct {
+type weatherInput struct {
 	Location string `json:"location" jsonschema:"description=City name or location to query weather for, e.g. Beijing, London, Tokyo"`
 }
 
-type WeatherOutput struct {
+type weatherOutput struct {
 	Success     bool   `json:"success"`
 	Location    string `json:"location"`
 	Temperature string `json:"temperature"`
@@ -28,11 +28,15 @@ type WeatherOutput struct {
 	Error       string `json:"error,omitempty"`
 }
 
-func NewWeatherTool() tool.InvokableTool {
+func newWeatherTool() tool.BaseTool {
+	return NewWeatherTool()
+}
+
+func NewWeatherTool() tool.BaseTool {
 	t, err := utils.InferOptionableTool(
 		"weather_query",
-		"Query current weather conditions for any city worldwide. Returns temperature, humidity, wind speed, and weather conditions. Use this tool when the user asks about weather, temperature, or climate at a specific location.",
-		func(ctx context.Context, input *WeatherInput, opts ...tool.Option) (output string, err error) {
+		"Query current weather conditions for any city worldwide. Returns temperature, humidity, wind speed, and weather conditions.",
+		func(ctx context.Context, input *weatherInput, opts ...tool.Option) (output string, err error) {
 			log.Printf("Querying weather for: %s", input.Location)
 
 			client := &http.Client{Timeout: 10 * time.Second}
@@ -71,7 +75,7 @@ func NewWeatherTool() tool.InvokableTool {
 			}
 
 			if len(wttrData.CurrentCondition) == 0 {
-				out := WeatherOutput{Success: false, Error: "no weather data available"}
+				out := weatherOutput{Success: false, Error: "no weather data available"}
 				b, _ := json.Marshal(out)
 				return string(b), nil
 			}
@@ -87,7 +91,7 @@ func NewWeatherTool() tool.InvokableTool {
 				condition = cc.WeatherDesc[0].Value
 			}
 
-			out := WeatherOutput{
+			out := weatherOutput{
 				Success:     true,
 				Location:    location,
 				Temperature: cc.TempC + "°C",
@@ -98,11 +102,10 @@ func NewWeatherTool() tool.InvokableTool {
 			}
 
 			b, _ := json.Marshal(out)
-			log.Printf("Weather result for %s: %s°C, %s", location, cc.TempC, condition)
 			return string(b), nil
 		})
 	if err != nil {
-		log.Fatal(err)
+		panic(err)
 	}
 	return t
 }

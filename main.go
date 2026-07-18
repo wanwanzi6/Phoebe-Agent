@@ -1,6 +1,7 @@
 package main
 
 import (
+	"Phoebe-Agent/internal/ai/skill/builtin"
 	"Phoebe-Agent/internal/controller/chat"
 	"Phoebe-Agent/utility/config"
 	"Phoebe-Agent/utility/middleware"
@@ -13,6 +14,8 @@ func main() {
 		panic(err)
 	}
 
+	builtin.RegisterAll()
+
 	r := gin.Default()
 	r.Use(middleware.CORSMiddleware)
 
@@ -22,6 +25,9 @@ func main() {
 	api.POST("/chat_stream", ctrl.ChatStream)
 	api.POST("/upload", ctrl.FileUpload)
 	api.POST("/ai_ops", ctrl.AIOps)
+	api.GET("/skills", ctrl.ListSkills)
+	api.POST("/skills/enable", ctrl.EnableSkill)
+	api.POST("/skills/disable", ctrl.DisableSkill)
 
 	r.Run(":6872")
 }

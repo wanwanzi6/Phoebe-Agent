@@ -30,3 +30,25 @@ type AIOpsRes struct {
 	Result string   `json:"result"`
 	Detail []string `json:"detail"`
 }
+
+type SkillListReq struct{}
+type SkillListRes struct {
+	Skills []SkillInfo `json:"skills"`
+}
+
+type SkillToggleReq struct {
+	ID string `json:"id" binding:"required"`
+}
+
+type SkillToggleRes struct {
+	ID      string `json:"id"`
+	Enabled bool   `json:"enabled"`
+}
+
+type SkillInfo struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Enabled     bool   `json:"enabled"`
+	ToolCount   int    `json:"tool_count"`
+}

@@ -1,7 +1,7 @@
 package main
 
 import (
-	"Phoebe-Agent/internal/ai/tools"
+	"Phoebe-Agent/internal/ai/skill/builtin"
 	"context"
 	"fmt"
 
@@ -23,11 +23,13 @@ func main() {
 		panic(err)
 	}
 	toolInfos := []*schema.ToolInfo{}
-	for _, t := range []tool.InvokableTool{
-		tools.NewGetCurrentTimeTool(),
-		tools.NewWeatherTool(),
-		tools.NewNoteTool(),
-	} {
+	testTools := []tool.BaseTool{
+		builtin.NewSearchTool(),
+		builtin.NewWeatherTool(),
+		builtin.NewNoteTool(),
+		builtin.NewTimeTool(),
+	}
+	for _, t := range testTools {
 		info, err := t.Info(ctx)
 		if err != nil {
 			panic(err)

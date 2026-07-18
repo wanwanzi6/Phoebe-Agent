@@ -1,4 +1,4 @@
-package tools
+package builtin
 
 import (
 	"context"
@@ -15,13 +15,13 @@ import (
 	"github.com/google/uuid"
 )
 
-type NoteInput struct {
+type noteInput struct {
 	Action  string `json:"action" jsonschema:"description=Action to perform: create, list, read, or delete"`
 	Title   string `json:"title" jsonschema:"description=Note title (required for create, read, delete)"`
 	Content string `json:"content" jsonschema:"description=Note content in markdown format (required for create)"`
 }
 
-type Note struct {
+type note struct {
 	ID        string `json:"id"`
 	Title     string `json:"title"`
 	Content   string `json:"content"`
@@ -29,11 +29,11 @@ type Note struct {
 	UpdatedAt string `json:"updated_at"`
 }
 
-type NoteOutput struct {
+type noteOutput struct {
 	Success bool   `json:"success"`
 	Message string `json:"message"`
-	Note    *Note  `json:"note,omitempty"`
-	Notes   []Note `json:"notes,omitempty"`
+	Note    *note  `json:"note,omitempty"`
+	Notes   []note `json:"notes,omitempty"`
 	Error   string `json:"error,omitempty"`
 }
 
@@ -44,11 +44,15 @@ func init() {
 	os.MkdirAll(notesDir, 0755)
 }
 
-func NewNoteTool() tool.InvokableTool {
+func newNoteTool() tool.BaseTool {
+	return NewNoteTool()
+}
+
+func NewNoteTool() tool.BaseTool {
 	t, err := utils.InferOptionableTool(
 		"note_manager",
-		"Manage personal notes. Supports creating, listing, reading, and deleting notes. Notes are stored in markdown format. Use this tool to help users remember information, take meeting notes, or organize personal knowledge.",
-		func(ctx context.Context, input *NoteInput, opts ...tool.Option) (output string, err error) {
+		"Manage personal notes. Supports creating, listing, reading, and deleting notes. Notes are stored in markdown format.",
+		func(ctx context.Context, input *noteInput, opts ...tool.Option) (output string, err error) {
 			log.Printf("Note action: %s, title: %s", input.Action, input.Title)
 
 			switch input.Action {
@@ -61,20 +65,20 @@ func NewNoteTool() tool.InvokableTool {
 			case "delete":
 				return deleteNote(input.Title)
 			default:
-				out := NoteOutput{Success: false, Error: fmt.Sprintf("unknown action: %s", input.Action)}
+				out := noteOutput{Success: false, Error: fmt.Sprintf("unknown action: %s", input.Action)}
 				b, _ := json.Marshal(out)
 				return string(b), nil
 			}
 		})
 	if err != nil {
-		log.Fatal(err)
+		panic(err)
 	}
 	return t
 }
 
 func createNote(title, content string) (string, error) {
 	if title == "" {
-		out := NoteOutput{Success: false, Error: "title is required"}
+		out := noteOutput{Success: false, Error: "title is required"}
 		b, _ := json.Marshal(out)
 		return string(b), nil
 	}
@@ -89,14 +93,14 @@ func createNote(title, content string) (string, error) {
 		return "", fmt.Errorf("failed to save note: %w", err)
 	}
 
-	note := Note{
+	n := note{
 		ID:        id,
 		Title:     title,
 		Content:   content,
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	out := NoteOutput{Success: true, Message: "note created", Note: &note}
+	out := noteOutput{Success: true, Message: "note created", Note: &n}
 	b, _ := json.Marshal(out)
 	log.Printf("Note created: %s", title)
 	return string(b), nil
@@ -108,27 +112,27 @@ func listNotes() (string, error) {
 		return "", fmt.Errorf("failed to list notes: %w", err)
 	}
 
-	var notes []Note
+	var notes []note
 	for _, entry := range entries {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".md") {
 			continue
 		}
 		title := strings.TrimSuffix(entry.Name(), ".md")
 		info, _ := entry.Info()
-		notes = append(notes, Note{
+		notes = append(notes, note{
 			Title:     title,
 			CreatedAt: info.ModTime().Format(time.RFC3339),
 		})
 	}
 
-	out := NoteOutput{Success: true, Notes: notes, Message: fmt.Sprintf("found %d notes", len(notes))}
+	out := noteOutput{Success: true, Notes: notes, Message: fmt.Sprintf("found %d notes", len(notes))}
 	b, _ := json.Marshal(out)
 	return string(b), nil
 }
 
 func readNote(title string) (string, error) {
 	if title == "" {
-		out := NoteOutput{Success: false, Error: "title is required"}
+		out := noteOutput{Success: false, Error: "title is required"}
 		b, _ := json.Marshal(out)
 		return string(b), nil
 	}
@@ -137,21 +141,21 @@ func readNote(title string) (string, error) {
 	data, err := os.ReadFile(filename)
 	if err != nil {
 		if os.IsNotExist(err) {
-			out := NoteOutput{Success: false, Error: fmt.Sprintf("note '%s' not found", title)}
+			out := noteOutput{Success: false, Error: fmt.Sprintf("note '%s' not found", title)}
 			b, _ := json.Marshal(out)
 			return string(b), nil
 		}
 		return "", fmt.Errorf("failed to read note: %w", err)
 	}
 
-	out := NoteOutput{Success: true, Message: string(data)}
+	out := noteOutput{Success: true, Message: string(data)}
 	b, _ := json.Marshal(out)
 	return string(b), nil
 }
 
 func deleteNote(title string) (string, error) {
 	if title == "" {
-		out := NoteOutput{Success: false, Error: "title is required"}
+		out := noteOutput{Success: false, Error: "title is required"}
 		b, _ := json.Marshal(out)
 		return string(b), nil
 	}
@@ -159,14 +163,14 @@ func deleteNote(title string) (string, error) {
 	filename := filepath.Join(notesDir, sanitizeFileName(title)+".md")
 	if err := os.Remove(filename); err != nil {
 		if os.IsNotExist(err) {
-			out := NoteOutput{Success: false, Error: fmt.Sprintf("note '%s' not found", title)}
+			out := noteOutput{Success: false, Error: fmt.Sprintf("note '%s' not found", title)}
 			b, _ := json.Marshal(out)
 			return string(b), nil
 		}
 		return "", fmt.Errorf("failed to delete note: %w", err)
 	}
 
-	out := NoteOutput{Success: true, Message: fmt.Sprintf("note '%s' deleted", title)}
+	out := noteOutput{Success: true, Message: fmt.Sprintf("note '%s' deleted", title)}
 	b, _ := json.Marshal(out)
 	return string(b), nil
 }
