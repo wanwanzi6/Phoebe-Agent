@@ -1,11 +1,12 @@
 package main
 
 import (
-	tools2 "Phoebe-Agent/internal/ai/tools"
+	"Phoebe-Agent/internal/ai/tools"
 	"context"
 	"fmt"
 
 	"github.com/cloudwego/eino-ext/components/model/openai"
+	"github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/compose"
 	"github.com/cloudwego/eino/schema"
 )
@@ -21,12 +22,13 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	toolList, _ := tools2.GetLogMcpTool()
-	toolList = append(toolList, tools2.NewGetCurrentTimeTool())
-	toolInfos := make([]*schema.ToolInfo, 0)
-	var info *schema.ToolInfo
-	for _, todoTool := range toolList {
-		info, err = todoTool.Info(ctx)
+	toolInfos := []*schema.ToolInfo{}
+	for _, t := range []tool.InvokableTool{
+		tools.NewGetCurrentTimeTool(),
+		tools.NewWeatherTool(),
+		tools.NewNoteTool(),
+	} {
+		info, err := t.Info(ctx)
 		if err != nil {
 			panic(err)
 		}
